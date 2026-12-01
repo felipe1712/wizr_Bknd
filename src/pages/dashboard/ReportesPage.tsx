@@ -6,6 +6,7 @@ import { useEntities } from "@/hooks/useEntities";
 import { DateRangeSelector, DateRangeConfig, calculateDateRange } from "@/components/reports/DateRangeSelector";
 import { SmartReportGenerator } from "@/components/reports/SmartReportGenerator";
 import { SharedReportsList } from "@/components/reports/SharedReportsList";
+import { DigestPanel } from "@/components/reports/DigestPanel";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -96,6 +97,9 @@ const ReportesPage = () => {
 
   return (
     <div className="space-y-6">
+      {/* Digest Diario (Fase 2) */}
+      <DigestPanel projectId={selectedProject.id} />
+
       {/* Header */}
       <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
         <div>

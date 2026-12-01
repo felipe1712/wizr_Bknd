@@ -163,6 +163,7 @@ model Project {
   fkProfiles             FkProfile[]
   projectSearchSchedules ProjectSearchSchedule?
   qualitySnapshots       QualitySnapshot[]
+  deliverables           Deliverable[]
 
   @@index([client_id])
   @@map("projects")
@@ -210,6 +211,12 @@ model Mention {
   relevance_score  Decimal?  @default(0.5) @db.Decimal(3, 2)
   relevance_status String?
   relevance_reason String?
+  support          String?   @default("web") // web | impreso | impreso_y_web | radio | tv | podcast
+  outlet_name      String?
+  outlet_type      String?   // nacional | financiero | regional | internacional | red_social | otro
+  is_replica       Boolean   @default(false)
+  wire_id          String?
+  wire_headline    String?
   raw_metadata     Json      @default("{}")
   is_read          Boolean   @default(false)
   is_archived      Boolean   @default(false)
@@ -1398,4 +1405,48 @@ model QualitySnapshot {
 
   @@id([project_id, day])
   @@map("quality_snapshots")
+}
+
+// =========================================================================
+// WIZR V3 FASE 2: ENTREGABLES (DIGEST, INFORME, PORTAL, ALERTAS)
+// =========================================================================
+
+model Deliverable {
+  id           String   @id @default(uuid()) @db.Uuid
+  project_id   String   @db.Uuid
+  kind         String   // digest | report | portal | alert | study
+  name         String   @default("Digest diario")
+  template     String?
+  schedule     String?  // ej. "08:30 L-V"
+  window_start String?  // ej. "08:30"
+  window_end   String?  // ej. "08:30"
+  channel      String?  // email | portal | whatsapp
+  config       Json     @default("{}")
+  is_active    Boolean  @default(true)
+  created_at   DateTime @default(now())
+  updated_at   DateTime @default(now()) @updatedAt
+
+  project Project          @relation(fields: [project_id], references: [id], onDelete: Cascade)
+  runs    DeliverableRun[]
+
+  @@index([project_id])
+  @@map("deliverables")
+}
+
+model DeliverableRun {
+  id             String    @id @default(uuid()) @db.Uuid
+  deliverable_id String    @db.Uuid
+  period_start   DateTime
+  period_end     DateTime
+  status         String    @default("ready") // pending | ready | failed
+  ready_at       DateTime?
+  content        Json      @default("{}")
+  public_token   String?   @unique @default(uuid())
+  created_at     DateTime  @default(now())
+
+  deliverable Deliverable @relation(fields: [deliverable_id], references: [id], onDelete: Cascade)
+
+  @@index([deliverable_id])
+  @@index([period_end])
+  @@map("deliverable_runs")
 }

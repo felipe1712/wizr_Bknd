@@ -1,6 +1,7 @@
 import { Response } from 'express';
 import { AuthRequest } from '../middlewares/auth.middleware';
 import prisma from '../config/prisma';
+import { generateProjectDigest } from '../lib/deliverables/digest.service';
 
 // GET /api/projects
 export const getProjects = async (req: AuthRequest, res: Response) => {
@@ -180,6 +181,42 @@ export const getProjectQuality = async (req: AuthRequest, res: Response) => {
     });
   } catch (error: any) {
     console.error('Error al obtener calidad del proyecto:', error);
+    return res.status(500).json({ error: 'Error del servidor.', details: error.message });
+  }
+};
+
+export const createProjectDigest = async (req: AuthRequest, res: Response) => {
+  try {
+    const projectId = String(req.params.id || '');
+    const { periodStart, periodEnd } = req.body || {};
+    const result = await generateProjectDigest(projectId, {
+      ...(periodStart && periodEnd
+        ? { periodStart: new Date(periodStart), periodEnd: new Date(periodEnd) }
+        : {}),
+    });
+    return res.status(201).json({ success: true, ...result });
+  } catch (error: any) {
+    console.error('Error al generar digest:', error);
+    return res.status(500).json({ error: 'Error del servidor.', details: error.message });
+  }
+};
+
+export const getProjectDeliverables = async (req: AuthRequest, res: Response) => {
+  try {
+    const projectId = String(req.params.id || '');
+    const deliverables = await prisma.deliverable.findMany({
+      where: { project_id: projectId },
+      include: {
+        runs: {
+          orderBy: { period_end: 'desc' },
+          take: 10,
+        },
+      },
+      orderBy: { created_at: 'desc' },
+    });
+    return res.json({ deliverables });
+  } catch (error: any) {
+    console.error('Error al obtener entregables:', error);
     return res.status(500).json({ error: 'Error del servidor.', details: error.message });
   }
 };

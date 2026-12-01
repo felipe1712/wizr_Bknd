@@ -6,7 +6,9 @@ import {
   createProject,
   updateProject,
   deleteProject,
-  getProjectQuality
+  getProjectQuality,
+  createProjectDigest,
+  getProjectDeliverables
 } from '../controllers/projects.controller';
 
 const router = Router();
@@ -16,6 +18,8 @@ router.use(authenticate);
 
 router.get('/', getProjects);
 router.get('/:id/quality', getProjectQuality);
+router.get('/:id/deliverables', getProjectDeliverables);
+router.post('/:id/digest', createProjectDigest);
 router.get('/:id', getProjectById);
 router.post('/', createProject);
 router.patch('/:id', updateProject);

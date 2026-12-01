@@ -4,6 +4,7 @@ import bcrypt from "bcrypt";
 import prisma from "../config/prisma";
 import { normUrl } from "../lib/listening/urlNormalizer";
 import { backfillMentionDates, runScheduledProjectSearch } from "../lib/listening/capture.service";
+import { ingestManualClipping } from "../lib/deliverables/digest.service";
 
 // Unified LLM helper (supports GEMINI_API_KEY, ANTHROPIC_API_KEY, or OPENAI_API_KEY)
 async function callAIJson(systemPrompt: string, userPrompt: string, fallbackJson: any = {}): Promise<any> {
@@ -380,6 +381,14 @@ export const invokeFunction = async (req: Request, res: Response) => {
     if (fnName === "enrich-social-dates" || fnName === "backfill-mention-dates") {
       const result = await backfillMentionDates(body.projectId);
       return res.json({ success: true, ...result });
+    }
+
+    if (fnName === "ingest-manual-clipping") {
+      if (!body.projectId || !body.headline || !body.outletName || !body.support) {
+        return res.status(400).json({ error: "projectId, headline, outletName y support son requeridos" });
+      }
+      const mention = await ingestManualClipping(body);
+      return res.json({ success: true, mention });
     }
 
     if (fnName === "scheduled-unified-search") {

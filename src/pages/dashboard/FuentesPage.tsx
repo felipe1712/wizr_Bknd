@@ -25,6 +25,7 @@ import { ScheduledSearchConfig } from "@/components/fuentes/ScheduledSearchConfi
 import { SocialDateEnrichmentCard } from "@/components/fuentes/SocialDateEnrichmentCard";
 import { ManualUrlIngestCard } from "@/components/fuentes/ManualUrlIngestCard";
 import { QualityHealthCard } from "@/components/fuentes/QualityHealthCard";
+import { ManualClippingCard } from "@/components/fuentes/ManualClippingCard";
 
 import {
   AlertCircle,
@@ -209,6 +210,9 @@ const FuentesPage = () => {
               {searchSubTab === "social-history" && <SocialHistoryTab projectId={selectedProject.id} />}
             </CollapsibleContent>
           </Collapsible>
+
+          {/* Alta manual de Impreso, Radio y TV (P8) */}
+          <ManualClippingCard projectId={selectedProject.id} />
         </TabsContent>
       </Tabs>
 

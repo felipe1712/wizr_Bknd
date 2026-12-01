@@ -9,9 +9,9 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import {
-  ArrowLeft, BarChart3, Settings, Building2, TrendingUp, FileText,
-  Sparkles, MessageCircle, BookOpen, FileBarChart, Users2, Target, History, Info,
-  AlertTriangle,
+  ArrowLeft, BarChart3, Settings, Building2, FileText,
+  Sparkles, FileBarChart, Users2, Target, History, Info,
+  AlertTriangle, Clock,
 } from "lucide-react";
 import { Client } from "@/hooks/useClients";
 import { useFKProfilesByClient } from "@/hooks/useClients";
@@ -25,9 +25,6 @@ import { AvgEngagementByNetworkChart } from "@/components/rankings/AvgEngagement
 import { TrendsTab } from "@/components/rankings/TrendsTab";
 import { TopContentTab } from "@/components/rankings/TopContentTab";
 import { RankingInsightsPanel } from "@/components/rankings/RankingInsightsPanel";
-import { RankingQuestionsPanel } from "@/components/rankings/RankingQuestionsPanel";
-import { RankingAIChat } from "@/components/rankings/RankingAIChat";
-import { NarrativesAnalysisPanel } from "@/components/rankings/NarrativesAnalysisPanel";
 import { RankingDateFilter, DateRangePreset, getDateRangeFromPreset } from "@/components/rankings/RankingDateFilter";
 import { DailyTopPostsPanel } from "@/components/rankings/DailyTopPostsPanel";
 import { DateRange } from "react-day-picker";
@@ -47,13 +44,12 @@ export function ClientDetail({ client, onBack }: Props) {
   const isBenchmarkOnly = client.client_type === "benchmark";
   const [view, setView] = useState<ViewMode>(isBenchmarkOnly ? "benchmark" : "brand");
   const [activeTab, setActiveTab] = useState<
-    "ranking" | "insights" | "evolution" | "narratives" | "trends" | "content" | "reports" | "ai" | "config"
+    "config" | "ranking" | "evolution" | "content" | "reports"
   >("ranking");
   const [datePreset, setDatePreset] = useState<DateRangePreset>("28d");
   const [customDateRange, setCustomDateRange] = useState<DateRange | undefined>();
   const [appliedPreset, setAppliedPreset] = useState<DateRangePreset>("28d");
   const [appliedCustomRange, setAppliedCustomRange] = useState<DateRange | undefined>();
-  const [aiInitialQuestion, setAiInitialQuestion] = useState("");
   const [filterNet, setFilterNet] = useState<FKNetwork | "all">("all");
   const [classifyDialogOpen, setClassifyDialogOpen] = useState(false);
   const [classifyShowAll, setClassifyShowAll] = useState(false);
@@ -102,7 +98,6 @@ export function ClientDetail({ client, onBack }: Props) {
     setAppliedPreset(preset ?? datePreset);
     setAppliedCustomRange(custom ?? customDateRange);
   };
-  const handleAskAI = (q: string) => { setAiInitialQuestion(q); setActiveTab("ai"); };
   const handleRefreshTopPosts = () => {
     qc.invalidateQueries({ queryKey: ["fk-daily-top-posts"] });
     qc.invalidateQueries({ queryKey: ["fk-kpis"] });
@@ -163,6 +158,16 @@ export function ClientDetail({ client, onBack }: Props) {
     setAppliedCustomRange(range);
   };
 
+  const latestSyncDate = useMemo(() => {
+    const dates = rawProfiles
+      .map((p) => p.last_synced_at)
+      .filter((d): d is string => Boolean(d))
+      .sort((a, b) => b.localeCompare(a));
+    return dates[0] ? parseISO(dates[0]) : null;
+  }, [rawProfiles]);
+
+  const syncAgeDays = latestSyncDate ? differenceInDays(new Date(), latestSyncDate) : null;
+
   return (
     <div className="space-y-6">
       <div className="flex items-center gap-4">
@@ -191,6 +196,12 @@ export function ClientDetail({ client, onBack }: Props) {
               <Sparkles className="h-3.5 w-3.5" /> Portal Ejecutivo
             </Button>
           </Link>
+          <Badge variant={syncAgeDays !== null && syncAgeDays > 7 ? "destructive" : "outline"} className="gap-1">
+            <Clock className="h-3 w-3" />
+            {latestSyncDate
+              ? `Frescura: ${syncAgeDays === 0 ? "hoy" : `hace ${syncAgeDays}d`}`
+              : "Sin importación"}
+          </Badge>
           {isBenchmarkOnly ? (
             <Badge variant="secondary" className="gap-1">
               <Users2 className="h-3 w-3" /> {rawProfiles.length} perfiles
@@ -283,15 +294,11 @@ export function ClientDetail({ client, onBack }: Props) {
 
       <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as typeof activeTab)}>
         <TabsList className="flex-wrap h-auto gap-1">
+          <TabsTrigger value="config"><Settings className="h-4 w-4 mr-2" />Importar y Clasificar</TabsTrigger>
           <TabsTrigger value="ranking"><BarChart3 className="h-4 w-4 mr-2" />Ranking</TabsTrigger>
-          <TabsTrigger value="insights" disabled={profiles.length === 0}><Sparkles className="h-4 w-4 mr-2" />Insights</TabsTrigger>
           <TabsTrigger value="evolution" disabled={profiles.length === 0}><History className="h-4 w-4 mr-2" />Evolución</TabsTrigger>
-          <TabsTrigger value="trends" disabled={profiles.length === 0}><TrendingUp className="h-4 w-4 mr-2" />Tendencias</TabsTrigger>
           <TabsTrigger value="content" disabled={profiles.length === 0}><FileText className="h-4 w-4 mr-2" />Contenido</TabsTrigger>
-          <TabsTrigger value="narratives" disabled={profiles.length === 0}><BookOpen className="h-4 w-4 mr-2" />Narrativas</TabsTrigger>
           <TabsTrigger value="reports" disabled={profiles.length === 0}><FileBarChart className="h-4 w-4 mr-2" />Reportes</TabsTrigger>
-          <TabsTrigger value="ai" disabled={profiles.length === 0}><MessageCircle className="h-4 w-4 mr-2" />IA</TabsTrigger>
-          <TabsTrigger value="config"><Settings className="h-4 w-4 mr-2" />Configuración</TabsTrigger>
         </TabsList>
 
         <TabsContent value="ranking" className="mt-6">
@@ -341,65 +348,57 @@ export function ClientDetail({ client, onBack }: Props) {
           )}
         </TabsContent>
 
-        <TabsContent value="insights" className="mt-6">
+        <TabsContent value="evolution" className="mt-6">
           <div className="space-y-6">
-            <DailyTopPostsPanel profiles={profiles} topPosts={dailyTopPosts} isLoading={loadingProfiles || loadingTop} onRefresh={handleRefreshTopPosts} />
-            <div className="grid gap-6 lg:grid-cols-2">
-              <RankingQuestionsPanel profiles={profiles} kpis={kpis} isLoading={loadingProfiles || loadingKpis} onAskAI={handleAskAI} />
-              <RankingAIChat profiles={profiles} kpis={kpis} rankingName={`${client.name}${isBenchmarkOnly ? " (Comparativo)" : ` (${view === "brand" ? "Marca" : "Benchmark"})`}`} />
-            </div>
+            <ClientEvolutionTab
+              profiles={profiles}
+              allKpis={allKpis}
+              isLoading={loadingProfiles || loadingAllKpis}
+              brandCount={brandCount}
+              compCount={compCount}
+            />
+            <TrendsTab profiles={profiles} kpis={allKpis} isLoading={loadingProfiles || loadingAllKpis} />
           </div>
         </TabsContent>
 
-        <TabsContent value="evolution" className="mt-6">
-          <ClientEvolutionTab
-            profiles={profiles}
-            allKpis={allKpis}
-            isLoading={loadingProfiles || loadingAllKpis}
-            brandCount={brandCount}
-            compCount={compCount}
-          />
-        </TabsContent>
-
-        <TabsContent value="trends" className="mt-6">
-          <TrendsTab profiles={profiles} kpis={allKpis} isLoading={loadingProfiles || loadingAllKpis} />
-        </TabsContent>
-
         <TabsContent value="content" className="mt-6">
-          <TopContentTab profiles={profiles} isLoading={loadingProfiles} dateRange={dateRange} analysisContext={isBenchmarkOnly ? "benchmark" : view} brandName={isBenchmarkOnly ? undefined : client.name} />
-        </TabsContent>
-
-        <TabsContent value="narratives" className="mt-6">
-          <NarrativesAnalysisPanel profiles={profiles} isLoading={loadingProfiles} dateRange={dateRange} />
+          <div className="space-y-6">
+            <DailyTopPostsPanel profiles={profiles} topPosts={dailyTopPosts} isLoading={loadingProfiles || loadingTop} onRefresh={handleRefreshTopPosts} />
+            <TopContentTab profiles={profiles} isLoading={loadingProfiles} dateRange={dateRange} analysisContext={isBenchmarkOnly ? "benchmark" : view} brandName={isBenchmarkOnly ? undefined : client.name} />
+          </div>
         </TabsContent>
 
         <TabsContent value="reports" className="mt-6">
           <div className="space-y-6">
-            <PerformanceReportGenerator
-              reportMode={isBenchmarkOnly ? "comparative" : view}
-              clientId={client.id}
-              clientName={client.name}
-              brandName={isBenchmarkOnly ? undefined : client.name}
-              profiles={profiles}
-              kpis={kpis}
-              topPosts={dailyTopPosts}
-              dateRange={dateRange}
-            />
+            {showUnclassifiedBanner ? (
+              <Alert variant="destructive">
+                <AlertTriangle className="h-4 w-4" />
+                <AlertTitle>Clasificación incompleta</AlertTitle>
+                <AlertDescription className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                  <span>
+                    Hay {unclassifiedCount} perfiles sin clasificar. Clasifica todos los perfiles antes de generar un reporte comparativo.
+                  </span>
+                  <Button size="sm" variant="outline" onClick={openClassifyPending}>
+                    Clasificar ahora
+                  </Button>
+                </AlertDescription>
+              </Alert>
+            ) : (
+              <PerformanceReportGenerator
+                reportMode={isBenchmarkOnly ? "comparative" : view}
+                clientId={client.id}
+                clientName={client.name}
+                brandName={isBenchmarkOnly ? undefined : client.name}
+                profiles={profiles}
+                kpis={kpis}
+                topPosts={dailyTopPosts}
+                dateRange={dateRange}
+              />
+            )}
             <div>
               <h3 className="text-sm font-medium text-muted-foreground mb-3">Reportes publicados</h3>
               <SharedReportsList clientId={client.id} />
             </div>
-          </div>
-        </TabsContent>
-
-        <TabsContent value="ai" className="mt-6">
-          <div className="max-w-2xl mx-auto">
-            <RankingAIChat
-              profiles={profiles}
-              kpis={kpis}
-              rankingName={`${client.name}${isBenchmarkOnly ? " (Comparativo)" : ` (${view === "brand" ? "Marca" : "Benchmark"})`}`}
-              initialQuestion={aiInitialQuestion}
-            />
           </div>
         </TabsContent>
 
