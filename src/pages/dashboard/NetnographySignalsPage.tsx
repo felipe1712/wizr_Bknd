@@ -41,7 +41,7 @@ export default function NetnographySignalsPage() {
           <div>
             <h1 className="flex items-center gap-2 text-2xl font-bold">
               <Radar className="h-5 w-5 text-primary" />
-              Señales Virales (Newsloom)
+              Temas emergentes
             </h1>
             <p className="text-sm text-muted-foreground">
               Tendencias en tiempo real de Google Trends, Bluesky y YouTube para detectar conversaciones emergentes.

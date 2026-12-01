@@ -949,6 +949,25 @@ export function MentionsHubTab({
                               )}
                             </div>
                           )}
+
+                          {isSocial && mention.url && !mention.url.startsWith("clipping://") && (
+                            <div className="mt-2">
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                className="h-7 px-2 text-xs text-primary"
+                                onClick={() =>
+                                  navigate(
+                                    `/dashboard/netnografia?url=${encodeURIComponent(mention.url)}&topic=${encodeURIComponent(
+                                      mention.title || mention.entity?.nombre || "",
+                                    )}`,
+                                  )
+                                }
+                              >
+                                Abrir en Netnografía <ArrowRight className="h-3 w-3 ml-1" />
+                              </Button>
+                            </div>
+                          )}
                         </div>
                       </div>
                     </div>

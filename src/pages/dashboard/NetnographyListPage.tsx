@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import {
   Sparkles,
   Plus,
@@ -38,14 +38,15 @@ import api from "@/lib/api";
 
 export default function NetnographyListPage() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { toast } = useToast();
   const { projects } = useProject();
   const { data: studies = [], isLoading } = useNetnographyStudies();
   const createStudy = useCreateNetnographyStudy();
   const deleteStudy = useDeleteNetnographyStudy();
 
-  const [quickUrl, setQuickUrl] = useState("");
-  const [quickTopic, setQuickTopic] = useState("");
+  const [quickUrl, setQuickUrl] = useState(() => searchParams.get("url") || "");
+  const [quickTopic, setQuickTopic] = useState(() => searchParams.get("topic") || "");
   const [isLaunchingQuick, setIsLaunchingQuick] = useState(false);
 
   const [openDeep, setOpenDeep] = useState(false);

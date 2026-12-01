@@ -65,7 +65,7 @@ const searchItems: NavItemDef[] = [
 
 const netnographyItems: NavItemDef[] = [
   { title: "Estudios", url: "/dashboard/netnografia", icon: Microscope },
-  { title: "Señales Virales", url: "/dashboard/netnografia/senales", icon: Radar },
+  { title: "Temas emergentes", url: "/dashboard/netnografia/senales", icon: Radar },
   { title: "Metodología", url: "/dashboard/netnografia/metodologia", icon: BookOpen },
 ];
 
