@@ -64,7 +64,7 @@ export function usePanoramaData(
 
       const dateFilter = buildDateFilter(effectiveStart, effectiveEnd);
 
-      for (let page = 0; ; page += 1) {
+      for (let page = 0; page < 10; page += 1) {
         const from = page * MENTIONS_PAGE_SIZE;
         const to = from + MENTIONS_PAGE_SIZE - 1;
 

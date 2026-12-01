@@ -115,25 +115,48 @@ function parseFilterCondition(f: any): Record<string, any> {
       }
       return { [col]: { not: f.value } };
     case "or": {
-      // Parse simple PostgREST OR strings like "project_id.eq.123,is_own_profile.eq.true"
-      const parts = String(f.value || "")
-        .split(",")
-        .map((p) => p.trim())
-        .filter(Boolean);
-      const orClauses: any[] = [];
-      for (const part of parts) {
+      // Parse PostgREST OR strings including nested `and(...)` groups
+      const raw = String(f.value || "").trim();
+      const parts: string[] = [];
+      let depth = 0;
+      let start = 0;
+      for (let i = 0; i < raw.length; i++) {
+        if (raw[i] === "(") depth++;
+        else if (raw[i] === ")") depth = Math.max(0, depth - 1);
+        else if (raw[i] === "," && depth === 0) {
+          parts.push(raw.slice(start, i).trim());
+          start = i + 1;
+        }
+      }
+      if (start < raw.length) parts.push(raw.slice(start).trim());
+
+      const parseSimplePart = (part: string): Record<string, any> | null => {
         const m = part.match(/^([a-zA-Z0-9_]+)\.(eq|neq|ilike|gt|gte|lt|lte|is)\.(.+)$/);
-        if (m) {
-          const [, c, op, rawVal] = m;
-          const val =
-            rawVal === "null"
-              ? null
-              : rawVal === "true"
-              ? true
-              : rawVal === "false"
-              ? false
-              : rawVal;
-          orClauses.push(parseFilterCondition({ type: op, column: c, value: val }));
+        if (!m) return null;
+        const [, c, op, rawVal] = m;
+        const val =
+          rawVal === "null"
+            ? null
+            : rawVal === "true"
+            ? true
+            : rawVal === "false"
+            ? false
+            : rawVal;
+        return parseFilterCondition({ type: op, column: c, value: val });
+      };
+
+      const orClauses: any[] = [];
+      for (const part of parts.filter(Boolean)) {
+        const andMatch = part.match(/^and\((.+)\)$/i);
+        if (andMatch) {
+          const innerParts = andMatch[1].split(",").map((s) => s.trim()).filter(Boolean);
+          const andClauses = innerParts.map(parseSimplePart).filter(Boolean);
+          if (andClauses.length > 0) {
+            orClauses.push(andClauses.length === 1 ? andClauses[0] : { AND: andClauses });
+          }
+        } else {
+          const simple = parseSimplePart(part);
+          if (simple) orClauses.push(simple);
         }
       }
       return orClauses.length > 0 ? { OR: orClauses } : {};

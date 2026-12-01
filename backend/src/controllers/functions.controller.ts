@@ -639,12 +639,30 @@ export const invokeFunction = async (req: Request, res: Response) => {
     // =========================================================================
 
     if (fnName === "analyze-sentiment") {
-      const { mentions = [] } = body;
-      const system = `Clasifica el sentimiento de cada mención como "positivo", "neutral" o "negativo". Devuelve JSON: { "results": [{ "id": string, "sentiment": "positivo"|"neutral"|"negativo", "score": number }] }`;
-      const result = await callAIJson(system, JSON.stringify(mentions), {
-        results: mentions.map((m: any) => ({ id: m.id, sentiment: "neutral", score: 0.5 })),
+      const { mentions = [], persist = false } = body;
+      const compactMentions = (Array.isArray(mentions) ? mentions : []).slice(0, 50).map((m: any) => ({
+        id: m.id,
+        title: (m.title || "").slice(0, 200),
+        description: (m.description || "").slice(0, 350),
+      }));
+      const system = `Clasifica el sentimiento de cada mención como "positivo", "neutral" o "negativo". Devuelve JSON: { "results": [{ "id": string, "sentiment": "positivo"|"neutral"|"negativo", "confidence": number }] }`;
+      const result = await callAIJson(system, JSON.stringify(compactMentions), {
+        results: compactMentions.map((m: any) => ({ id: m.id, sentiment: "neutral", confidence: 0.5 })),
       });
-      return res.json(result);
+      const results = Array.isArray(result?.results) ? result.results : [];
+      if (persist && results.length > 0) {
+        await Promise.all(
+          results.map((r: any) =>
+            r?.id && r?.sentiment
+              ? prisma.mention.updateMany({
+                  where: { id: r.id },
+                  data: { sentiment: r.sentiment },
+                })
+              : Promise.resolve(),
+          ),
+        );
+      }
+      return res.json({ success: true, results });
     }
 
     if (fnName === "analyze-semantics") {
@@ -655,7 +673,7 @@ export const invokeFunction = async (req: Request, res: Response) => {
         summary: "Análisis semántico completado.",
         sentiments: [],
       });
-      return res.json(result);
+      return res.json({ success: true, ...result });
     }
 
     if (fnName === "analyze-narratives" || fnName === "summarize-mentions") {
@@ -664,7 +682,7 @@ export const invokeFunction = async (req: Request, res: Response) => {
         narratives: [],
         summary: "Resumen de narrativas generado correctamente.",
       });
-      return res.json(result);
+      return res.json({ success: true, ...result });
     }
 
     if (

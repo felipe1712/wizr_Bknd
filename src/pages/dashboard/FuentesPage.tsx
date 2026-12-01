@@ -24,6 +24,7 @@ import { UnifiedSearch } from "@/components/fuentes/UnifiedSearch";
 import { ScheduledSearchConfig } from "@/components/fuentes/ScheduledSearchConfig";
 import { SocialDateEnrichmentCard } from "@/components/fuentes/SocialDateEnrichmentCard";
 import { ManualUrlIngestCard } from "@/components/fuentes/ManualUrlIngestCard";
+import { QualityHealthCard } from "@/components/fuentes/QualityHealthCard";
 
 import {
   AlertCircle,
@@ -95,6 +96,9 @@ const FuentesPage = () => {
           <AutomationPanel projectId={selectedProject.id} />
         </div>
       </div>
+
+      {/* Tablero de calidad del listening (E1-7) */}
+      <QualityHealthCard projectId={selectedProject.id} />
 
       {/* Estructura de 2 pestañas: Menciones · Capturar */}
       <Tabs value={mainTab} onValueChange={(v) => setMainTab(v as MainTab)}>

@@ -131,3 +131,55 @@ export const deleteProject = async (req: AuthRequest, res: Response) => {
     return res.status(500).json({ error: 'Error del servidor.', details: error.message });
   }
 };
+
+export const getProjectQuality = async (req: AuthRequest, res: Response) => {
+  try {
+    const projectId = String(req.params.id || '');
+    const [totalMentions, withPublishedAt, unanalyzed, relevantCount, weakCount, noiseCount, schedule, snapshots] =
+      await Promise.all([
+        prisma.mention.count({ where: { project_id: projectId, is_archived: false } }),
+        prisma.mention.count({ where: { project_id: projectId, is_archived: false, published_at: { not: null } } }),
+        prisma.mention.count({ where: { project_id: projectId, is_archived: false, sentiment: null } }),
+        prisma.mention.count({ where: { project_id: projectId, is_archived: false, relevance_status: 'relevante' } }),
+        prisma.mention.count({ where: { project_id: projectId, is_archived: false, relevance_status: 'debil' } }),
+        prisma.mention.count({ where: { project_id: projectId, is_archived: false, relevance_status: 'ruido' } }),
+        prisma.projectSearchSchedule.findUnique({ where: { project_id: projectId } }),
+        prisma.qualitySnapshot.findMany({
+          where: { project_id: projectId },
+          orderBy: { day: 'desc' },
+          take: 14,
+        }),
+      ]);
+
+    const publishedAtPct = totalMentions > 0 ? Math.round((withPublishedAt / totalMentions) * 100) : 0;
+    const classifiedTotal = relevantCount + weakCount + noiseCount;
+    const relevantPct = classifiedTotal > 0 ? Math.round((relevantCount / classifiedTotal) * 100) : null;
+
+    return res.json({
+      projectId,
+      summary: {
+        totalMentions,
+        withPublishedAt,
+        publishedAtPct,
+        unanalyzed,
+        relevantCount,
+        weakCount,
+        noiseCount,
+        relevantPct,
+      },
+      schedule: schedule
+        ? {
+            is_enabled: schedule.is_enabled,
+            frequency: schedule.frequency,
+            last_run_at: schedule.last_run_at,
+            last_run_saved_count: schedule.last_run_saved_count,
+            last_error: schedule.last_error,
+          }
+        : null,
+      snapshots,
+    });
+  } catch (error: any) {
+    console.error('Error al obtener calidad del proyecto:', error);
+    return res.status(500).json({ error: 'Error del servidor.', details: error.message });
+  }
+};
