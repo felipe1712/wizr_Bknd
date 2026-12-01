@@ -10,7 +10,12 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Calendar } from "@/components/ui/calendar";
 import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
-import { format, startOfDay, endOfDay, subDays } from "date-fns";
+import {
+  isMentionInPublicationRange,
+  compareByPublicationDate,
+  getMentionExportDates,
+} from "@/lib/utils/mentionDates";
+import { format, subDays } from "date-fns";
 import { es } from "date-fns/locale";
 import {
   Search,
@@ -226,11 +231,9 @@ export function MentionsHubTab({
         return false;
       }
 
-      // Date filter
-      if (dateFrom || dateTo) {
-        const mentionDate = new Date(mention.published_at || mention.created_at);
-        if (dateFrom && mentionDate < startOfDay(dateFrom)) return false;
-        if (dateTo && mentionDate > endOfDay(dateTo)) return false;
+      // Date filter (uses published_at strictly, never falls back to created_at)
+      if (!isMentionInPublicationRange(mention, dateFrom, dateTo)) {
+        return false;
       }
 
       return true;
@@ -242,9 +245,7 @@ export function MentionsHubTab({
     const sorted = [...filteredMentions];
     sorted.sort((a, b) => {
       if (sortBy === "date_desc" || sortBy === "date_asc") {
-        const dateA = new Date(a.published_at || a.created_at).getTime();
-        const dateB = new Date(b.published_at || b.created_at).getTime();
-        return sortBy === "date_desc" ? dateB - dateA : dateA - dateB;
+        return compareByPublicationDate(a, b, sortBy === "date_desc" ? "desc" : "asc");
       }
       const metricsA = getEngagementMetrics(a);
       const metricsB = getEngagementMetrics(b);
@@ -270,11 +271,7 @@ export function MentionsHubTab({
   const inRangeCounts = useMemo(() => {
     let total = 0, social = 0, news = 0;
     mentions.forEach((m) => {
-      if (dateFrom || dateTo) {
-        const d = new Date(m.published_at || m.created_at);
-        if (dateFrom && d < startOfDay(dateFrom)) return;
-        if (dateTo && d > endOfDay(dateTo)) return;
-      }
+      if (!isMentionInPublicationRange(m, dateFrom, dateTo)) return;
       total++;
       if (m.source_domain) {
         if (isSocialDomain(m.source_domain)) social++;
@@ -327,12 +324,13 @@ export function MentionsHubTab({
 
   // Export CSV
   const exportCSV = useCallback(() => {
-    const headers = ["Título", "Descripción", "URL", "Plataforma", "Autor", "Username", "Sentimiento", "Fecha", "Keywords", "Likes", "Comentarios", "Shares", "Vistas", "Engagement Total", "Entidad"];
+    const headers = ["Título", "Descripción", "URL", "Plataforma", "Autor", "Username", "Sentimiento", "Fecha Publicación", "Fecha Ingesta", "Keywords", "Likes", "Comentarios", "Shares", "Vistas", "Engagement Total", "Entidad"];
     const rows = sortedMentions.map((m) => {
       const author = getAuthorInfo(m);
       const metrics = getEngagementMetrics(m);
       const entity = entities.find((e) => e.id === m.entity_id);
       const totalEng = metrics ? metrics.likes + metrics.comments + metrics.shares + metrics.views : 0;
+      const { publishedAt, ingestedAt } = getMentionExportDates(m);
       return [
         (m.title || "").replace(/"/g, '""'),
         (m.description || "").replace(/"/g, '""'),
@@ -341,7 +339,8 @@ export function MentionsHubTab({
         author?.name || "",
         author?.username || "",
         m.sentiment || "sin analizar",
-        m.published_at || m.created_at,
+        publishedAt,
+        ingestedAt,
         (m.matched_keywords || []).join("; "),
         metrics?.likes ?? "",
         metrics?.comments ?? "",
@@ -911,7 +910,10 @@ export function MentionsHubTab({
                               </Badge>
                             )}
                             <span className="text-xs text-muted-foreground">
-                              {format(new Date(mention.published_at || mention.created_at), "d MMM yyyy HH:mm", { locale: es })}
+                              {mention.published_at
+                                ? `Pub: ${format(new Date(mention.published_at), "d MMM yyyy HH:mm", { locale: es })}`
+                                : "Sin fecha de publicación"}
+                              {` · Ingesta: ${format(new Date(mention.created_at), "d MMM yyyy HH:mm", { locale: es })}`}
                             </span>
                           </div>
 

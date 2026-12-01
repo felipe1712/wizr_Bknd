@@ -2,6 +2,8 @@ import { Request, Response } from "express";
 import axios from "axios";
 import bcrypt from "bcrypt";
 import prisma from "../config/prisma";
+import { normUrl } from "../lib/listening/urlNormalizer";
+import { backfillMentionDates, runScheduledProjectSearch } from "../lib/listening/capture.service";
 
 // Unified LLM helper (supports GEMINI_API_KEY, ANTHROPIC_API_KEY, or OPENAI_API_KEY)
 async function callAIJson(systemPrompt: string, userPrompt: string, fallbackJson: any = {}): Promise<any> {
@@ -96,14 +98,20 @@ export const invokeFunction = async (req: Request, res: Response) => {
           limit: options.limit || 10,
           lang: options.lang || "es",
           country: options.country || "MX",
-          tbs: options.tbs,
+          tbs: options.tbs !== undefined ? options.tbs : "qdr:w",
         },
         {
           headers: { Authorization: `Bearer ${apiKey}` },
           timeout: 40000,
         }
       );
-      return res.json({ success: true, data: fcRes.data?.data || [] });
+      const normalized = (fcRes.data?.data || [])
+        .map((item: any) => ({
+          ...item,
+          url: normUrl(item.url || ""),
+        }))
+        .filter((item: any) => item.url && !item.url.includes("google.com/url") && !item.url.includes("google.com/goto"));
+      return res.json({ success: true, data: normalized });
     }
 
     // --- FIRECRAWL SCRAPE ---
@@ -225,6 +233,7 @@ export const invokeFunction = async (req: Request, res: Response) => {
         {
           searchTerms: query ? [query] : hashtag ? [`#${hashtag}`] : username ? [username] : [],
           maxItems: maxResults,
+          ...(platform === "twitter" ? { sort: "Latest" } : {}),
         },
         { timeout: 30000 }
       );
@@ -364,8 +373,21 @@ export const invokeFunction = async (req: Request, res: Response) => {
       return res.json({ success: true, inserted, total: urls.length });
     }
 
-    if (fnName === "ingest-manual-urls-status" || fnName === "enrich-social-dates" || fnName === "backfill-mention-dates") {
+    if (fnName === "ingest-manual-urls-status") {
       return res.json({ success: true, updated: 0, processed: 0 });
+    }
+
+    if (fnName === "enrich-social-dates" || fnName === "backfill-mention-dates") {
+      const result = await backfillMentionDates(body.projectId);
+      return res.json({ success: true, ...result });
+    }
+
+    if (fnName === "scheduled-unified-search") {
+      if (!body.projectId) {
+        return res.status(400).json({ error: "projectId es requerido" });
+      }
+      const result = await runScheduledProjectSearch(body.projectId);
+      return res.json({ success: !result.error, ...result });
     }
 
     // =========================================================================

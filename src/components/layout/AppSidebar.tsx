@@ -75,6 +75,7 @@ function NavItem({ item, collapsed, isActive }: { item: NavItemDef; collapsed: b
       <SidebarMenuButton asChild isActive={isActive} tooltip={collapsed ? item.title : undefined}>
         <NavLink
           to={item.url}
+          end={item.url === "/dashboard" || item.url === "/dashboard/netnografia"}
           className="flex items-center gap-3 rounded-lg px-3 py-2 text-sidebar-foreground/80 transition-colors hover:bg-sidebar-accent hover:text-sidebar-foreground"
           activeClassName="bg-sidebar-accent text-sidebar-primary font-medium"
         >
