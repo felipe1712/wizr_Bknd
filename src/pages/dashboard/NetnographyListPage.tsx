@@ -7,7 +7,6 @@ import {
   Layers,
   Trash2,
   ArrowRight,
-  Radar,
   BookOpen,
   Loader2,
   MessageSquare,
@@ -145,10 +144,6 @@ export default function NetnographyListPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <Button variant="outline" size="sm" onClick={() => navigate("/dashboard/netnografia/senales")}>
-            <Radar className="mr-1.5 h-4 w-4" />
-            Señales Virales
-          </Button>
           <Button variant="outline" size="sm" onClick={() => navigate("/dashboard/netnografia/metodologia")}>
             <BookOpen className="mr-1.5 h-4 w-4" />
             Metodología v2.1

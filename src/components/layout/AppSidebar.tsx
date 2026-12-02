@@ -9,7 +9,6 @@ import {
   FolderOpen,
   Search,
   Microscope,
-  Radar,
   BookOpen,
 } from "lucide-react";
 import { NavLink } from "@/components/NavLink";
@@ -65,7 +64,6 @@ const searchItems: NavItemDef[] = [
 
 const netnographyItems: NavItemDef[] = [
   { title: "Estudios", url: "/dashboard/netnografia", icon: Microscope },
-  { title: "Temas emergentes", url: "/dashboard/netnografia/senales", icon: Radar },
   { title: "Metodología", url: "/dashboard/netnografia/metodologia", icon: BookOpen },
 ];
 
