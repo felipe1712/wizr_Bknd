@@ -5,6 +5,9 @@ import dotenv from "dotenv";
 import authRoutes from "./routes/auth.routes";
 import projectsRoutes from "./routes/projects.routes";
 import netnographyRoutes from "./routes/netnography.routes";
+import publicRoutes from "./routes/public.routes";
+import { authenticate } from "./middlewares/auth.middleware";
+import { getAllowedCorsOrigins } from "./config/env";
 import {
   handleTableQuery,
   handleRpc,
@@ -19,33 +22,46 @@ dotenv.config();
 
 const app = express();
 const PORT = process.env.PORT || 3001;
+const allowedOrigins = getAllowedCorsOrigins();
 
-app.use(cors());
+app.use(
+  cors({
+    origin: (origin, callback) => {
+      if (!origin || allowedOrigins.includes(origin) || process.env.NODE_ENV !== "production") {
+        callback(null, true);
+      } else {
+        callback(new Error("Origin not allowed by CORS"));
+      }
+    },
+    credentials: true,
+  }),
+);
 app.use(express.json({ limit: "50mb" }));
 app.use(express.urlencoded({ extended: true, limit: "50mb" }));
 
-// 1. Auth, Projects & Netnography REST routes
+// 1. Public & Auth, Projects, Netnography REST routes
+app.use("/api/public", publicRoutes);
 app.use("/api/auth", authRoutes);
 app.use("/api/projects", projectsRoutes);
 app.use("/api/netnography", netnographyRoutes);
 
-// 2. Universal Database Query Adapter, RPC & Storage (Wizr + Portal Ejecutivo)
-app.post("/api/db/:table", handleTableQuery);
-app.post("/api/rpc/:fnName", handleRpc);
-app.post("/api/storage/:bucket/upload", handleStorageUpload);
-app.post("/api/storage/:bucket/remove", handleStorageRemove);
-app.post("/api/storage/:bucket/signed-url", handleStorageSignedUrl);
+// 2. Universal Database Query Adapter, RPC & Storage (Protected with JWT)
+app.post("/api/db/:table", authenticate, handleTableQuery);
+app.post("/api/rpc/:fnName", authenticate, handleRpc);
+app.post("/api/storage/:bucket/upload", authenticate, handleStorageUpload);
+app.post("/api/storage/:bucket/remove", authenticate, handleStorageRemove);
+app.post("/api/storage/:bucket/signed-url", authenticate, handleStorageSignedUrl);
 app.get("/api/storage/:bucket/file/:filePath", handleStorageGetFile);
 
-// 3. Native Connectors & AI Functions (Apify, BrightData, YouTube, Firecrawl, Metricool, FanpageKarma, AI)
-app.post("/api/functions/:functionName", invokeFunction);
+// 3. Native Connectors & AI Functions (Protected with JWT)
+app.post("/api/functions/:functionName", authenticate, invokeFunction);
 
-// Direct aliases for Firecrawl client compatibility
-app.post("/api/firecrawl/search", (req, res) => {
+// Direct aliases for Firecrawl client compatibility (Protected with JWT)
+app.post("/api/firecrawl/search", authenticate, (req, res) => {
   (req.params as Record<string, string>).functionName = "firecrawl-search";
   return invokeFunction(req, res);
 });
-app.post("/api/firecrawl/scrape", (req, res) => {
+app.post("/api/firecrawl/scrape", authenticate, (req, res) => {
   (req.params as Record<string, string>).functionName = "firecrawl-scrape";
   return invokeFunction(req, res);
 });

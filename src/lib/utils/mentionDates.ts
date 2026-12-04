@@ -2,6 +2,7 @@ import { startOfDay, endOfDay } from "date-fns";
 
 export interface MentionDateFields {
   published_at?: string | null;
+  ingested_at?: string | null;
   created_at: string;
 }
 
@@ -61,6 +62,6 @@ export function getMentionExportDates(mention: MentionDateFields): {
 } {
   return {
     publishedAt: mention.published_at || "",
-    ingestedAt: mention.created_at,
+    ingestedAt: mention.ingested_at || mention.created_at,
   };
 }

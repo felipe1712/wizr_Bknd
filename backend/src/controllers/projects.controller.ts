@@ -54,6 +54,11 @@ export const createProject = async (req: AuthRequest, res: Response) => {
       nombre,
       descripcion,
       tipo,
+      use_case,
+      timezone,
+      digest_deadline,
+      client_id,
+      components,
       objetivo,
       audiencia,
       sensibilidad,
@@ -61,18 +66,33 @@ export const createProject = async (req: AuthRequest, res: Response) => {
       alcance_geografico
     } = req.body;
 
+    const validComponents = Array.isArray(components)
+      ? components.filter((c: string) => ['listening', 'benchmark', 'netnography'].includes(c))
+      : ['listening'];
+
     const newProject = await prisma.project.create({
       data: {
         user_id: userId,
+        client_id: client_id || null,
         nombre,
         descripcion,
         tipo,
+        use_case: use_case || null,
+        timezone: timezone || 'America/Mexico_City',
+        digest_deadline: digest_deadline || '08:30',
         objetivo,
         audiencia,
         sensibilidad,
         alcance_temporal,
-        alcance_geografico: alcance_geografico || []
-      }
+        alcance_geografico: alcance_geografico || [],
+        components: {
+          create: validComponents.map((component: string) => ({
+            component,
+            enabled: true,
+          })),
+        },
+      },
+      include: { components: true },
     });
 
     return res.status(201).json(newProject);
@@ -96,9 +116,33 @@ export const updateProject = async (req: AuthRequest, res: Response) => {
 
     if (!existingProject) return res.status(404).json({ error: 'Proyecto no encontrado.' });
 
+    const allowedFields = [
+      'nombre',
+      'descripcion',
+      'tipo',
+      'use_case',
+      'timezone',
+      'digest_deadline',
+      'client_id',
+      'objetivo',
+      'audiencia',
+      'sensibilidad',
+      'alcance_temporal',
+      'alcance_geografico',
+      'contexto_estrategico',
+      'activo',
+    ] as const;
+
+    const safeData: Record<string, any> = {};
+    for (const key of allowedFields) {
+      if (req.body && Object.prototype.hasOwnProperty.call(req.body, key)) {
+        safeData[key] = req.body[key];
+      }
+    }
+
     const updatedProject = await prisma.project.update({
       where: { id: String(id) },
-      data: req.body
+      data: safeData
     });
 
     return res.status(200).json(updatedProject);

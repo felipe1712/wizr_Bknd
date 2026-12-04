@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import api from "@/lib/api";
 import { useToast } from "@/hooks/use-toast";
 
 export type SharedReportKind = "listening" | "performance_brand" | "performance_benchmark" | "performance_comparative";
@@ -161,18 +162,13 @@ export function useDeleteSharedReport() {
 }
 
 export async function fetchPublicReport(token: string): Promise<SharedReport | null> {
-  const { data, error } = await supabase
-    .from("shared_reports")
-    .select("*")
-    .eq("public_token", token)
-    .eq("is_revoked", false)
-    .maybeSingle();
-
-  if (error) throw error;
-  if (!data) return null;
-  if (data.expires_at && new Date(data.expires_at) < new Date()) return null;
-
-  supabase.rpc("increment_report_view", { _token: token }).then(() => {});
-
-  return data as unknown as SharedReport;
+  try {
+    const res = await api.get(`/public/reports/${encodeURIComponent(token)}`);
+    return (res.data as SharedReport) || null;
+  } catch (err: any) {
+    if (err?.response?.status === 404 || err?.response?.status === 410) {
+      return null;
+    }
+    throw err;
+  }
 }

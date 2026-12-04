@@ -15,6 +15,10 @@ export interface Mention {
   description: string | null;
   source_domain: string | null;
   published_at: string | null;
+  ingested_at?: string | null;
+  canonical_url?: string | null;
+  relevance_status?: string | null;
+  support?: string | null;
   matched_keywords: string[];
   sentiment: SentimentType | null;
   relevance_score: number | null;

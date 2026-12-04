@@ -25,6 +25,11 @@ dist-ssr
 
 # Environment & Temporary comparison exports
 .env
+.env.*
+!.env.example
+wizr_db.dump
+wizr_db.sql
+wizr_db.zip
 Wizr-ZIP-2610/
 Docs netnografia/comentarios-respaldo-*.csv
 

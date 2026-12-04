@@ -107,6 +107,7 @@ export async function runScheduledProjectSearch(projectId: string): Promise<{
     where: { id: projectId },
     include: {
       entities: { where: { activo: true }, include: { terms: true } },
+      sources: { include: { source: true } },
       projectSearchSchedules: true,
     },
   });
@@ -123,55 +124,114 @@ export async function runScheduledProjectSearch(projectId: string): Promise<{
   let relevantCount = 0;
   let withPublishedAtCount = 0;
   let runError: string | null = null;
+  let computedCoveragePct: number | null = null;
 
   const rawCandidates: Array<{
     url: string;
     title: string;
     description: string;
     publishedAt: Date | null;
+    support?: string;
     raw: any;
   }> = [];
 
   try {
-    // 1. News via Firecrawl (strict temporal filter, no fallback)
+    const tbs = schedule?.frequency === "weekly" ? "qdr:w" : "qdr:d";
+    const mediaDomains = (project.sources || [])
+      .map((ps) => ps.source?.domain)
+      .filter((d): d is string => Boolean(d));
+
+    // 1. News via Firecrawl (strict temporal filter, no fallback; targeted to priority media sources if configured)
     if (platforms.includes("news") && process.env.FIRECRAWL_API_KEY) {
       for (const entity of project.entities) {
-        const query = [entity.nombre, ...(entity.aliases || [])]
+        const baseQuery = [entity.nombre, ...(entity.aliases || [])]
           .filter(Boolean)
           .map((t) => `"${t}"`)
           .join(" OR ");
-        if (!query) continue;
+        if (!baseQuery) continue;
 
-        const fcRes = await axios.post(
-          "https://api.firecrawl.dev/v1/search",
+        const queries = [baseQuery];
+        if (mediaDomains.length > 0) {
+          const siteFilter = mediaDomains.slice(0, 8).map((d) => `site:${d}`).join(" OR ");
+          queries.unshift(`(${baseQuery}) (${siteFilter})`);
+        }
+
+        for (const query of queries) {
+          const fcRes = await axios.post(
+            "https://api.firecrawl.dev/v1/search",
+            {
+              query,
+              limit: maxResults,
+              lang: "es",
+              country: "MX",
+              tbs,
+            },
+            {
+              headers: { Authorization: `Bearer ${process.env.FIRECRAWL_API_KEY}` },
+              timeout: 40000,
+            },
+          );
+          for (const item of fcRes.data?.data || []) {
+            rawCandidates.push({
+              url: item.url || "",
+              title: item.title || "",
+              description: item.description || item.markdown?.slice(0, 400) || "",
+              publishedAt: extractPublishedAtFromRaw(item),
+              support: "web",
+              raw: item,
+            });
+          }
+        }
+      }
+    }
+
+    // 2. X / Twitter via Apify (unified actor apidojo~tweet-scraper, sort: Latest)
+    if (platforms.includes("twitter") && process.env.APIFY_API_TOKEN) {
+      const searchTerms: string[] = [];
+      for (const entity of project.entities) {
+        if (entity.nombre) searchTerms.push(entity.nombre);
+        for (const t of entity.terms || []) {
+          if (t.kind === "handle" || t.kind === "hashtag" || t.kind === "alias") {
+            searchTerms.push(t.value);
+          }
+        }
+      }
+      const uniqueTerms = Array.from(new Set(searchTerms)).slice(0, 10);
+      if (uniqueTerms.length > 0) {
+        const actorRes = await axios.post(
+          `https://api.apify.com/v2/acts/apidojo~tweet-scraper/run-sync-get-dataset-items?token=${process.env.APIFY_API_TOKEN}`,
           {
-            query,
-            limit: maxResults,
-            lang: "es",
-            country: "MX",
-            tbs: schedule?.frequency === "weekly" ? "qdr:w" : "qdr:d",
+            searchTerms: uniqueTerms,
+            maxItems: maxResults,
+            sort: "Latest",
           },
-          {
-            headers: { Authorization: `Bearer ${process.env.FIRECRAWL_API_KEY}` },
-            timeout: 40000,
-          },
+          { timeout: 60000 },
         );
-        for (const item of fcRes.data?.data || []) {
+        for (const tweet of Array.isArray(actorRes.data) ? actorRes.data : []) {
+          const tweetUrl = tweet.url || tweet.twitterUrl || (tweet.id ? `https://x.com/i/status/${tweet.id}` : "");
+          if (!tweetUrl) continue;
           rawCandidates.push({
-            url: item.url || "",
-            title: item.title || "",
-            description: item.description || item.markdown?.slice(0, 400) || "",
-            publishedAt: extractPublishedAtFromRaw(item),
-            raw: item,
+            url: tweetUrl,
+            title: tweet.author?.userName ? `@${tweet.author.userName}` : "Post en X",
+            description: tweet.text || tweet.fullText || "",
+            publishedAt: extractPublishedAtFromRaw(tweet),
+            support: "web",
+            raw: tweet,
           });
         }
       }
     }
 
-    // 2. Persist matched & classified candidates
+    // 3. Persist matched & classified candidates (rejecting unresolved Google redirects)
+    const coveredDomains = new Set<string>();
     for (const candidate of rawCandidates) {
       const canonical = normUrl(candidate.url);
       if (!canonical) continue;
+
+      const domain = extractDomain(canonical);
+      if (domain === "google.com" || domain === "google.com.mx") {
+        continue;
+      }
 
       const textToMatch = `${candidate.title} ${candidate.description}`;
       let matchedEntityId: string | null = null;
@@ -198,6 +258,8 @@ export async function runScheduledProjectSearch(projectId: string): Promise<{
         hasBrandMatch,
       });
 
+      coveredDomains.add(domain);
+
       const existing = await prisma.mention.findUnique({
         where: { project_id_url: { project_id: projectId, url: canonical } },
         select: { id: true },
@@ -212,7 +274,8 @@ export async function runScheduledProjectSearch(projectId: string): Promise<{
           canonical_url: canonical,
           title: candidate.title || null,
           description: candidate.description || null,
-          source_domain: extractDomain(canonical),
+          source_domain: domain,
+          support: candidate.support || "web",
           published_at: candidate.publishedAt,
           matched_keywords: matchedKeywords,
           relevance_status: relevance.status,
@@ -224,6 +287,14 @@ export async function runScheduledProjectSearch(projectId: string): Promise<{
       savedCount++;
       if (relevance.status === "relevante") relevantCount++;
       if (candidate.publishedAt) withPublishedAtCount++;
+    }
+
+    // Compute coverage_pct against project's configured priority media domains (if any)
+    if (mediaDomains.length > 0) {
+      const hits = mediaDomains.filter((d) =>
+        coveredDomains.has(d.toLowerCase().replace(/^www\./, "")),
+      ).length;
+      computedCoveragePct = Math.round((hits / mediaDomains.length) * 100);
     }
   } catch (err: any) {
     runError = err?.message || "Error desconocido en captura programada";
@@ -285,6 +356,7 @@ export async function runScheduledProjectSearch(projectId: string): Promise<{
       new_mentions: savedCount,
       relevant_pct: relevantPct,
       published_at_pct: pubPct,
+      ...(computedCoveragePct !== null ? { coverage_pct: computedCoveragePct } : {}),
     },
     update: {
       runs: { increment: 1 },
@@ -292,6 +364,7 @@ export async function runScheduledProjectSearch(projectId: string): Promise<{
       new_mentions: { increment: savedCount },
       ...(relevantPct !== null ? { relevant_pct: relevantPct } : {}),
       ...(pubPct !== null ? { published_at_pct: pubPct } : {}),
+      ...(computedCoveragePct !== null ? { coverage_pct: computedCoveragePct } : {}),
     },
   });
 

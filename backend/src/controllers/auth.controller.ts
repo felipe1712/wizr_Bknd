@@ -2,8 +2,7 @@ import { Request, Response } from 'express';
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
 import prisma from '../config/prisma';
-
-const JWT_SECRET = process.env.JWT_SECRET || 'super-secret-wizr-key-2026';
+import { getJwtSecret } from '../config/env';
 
 export const register = async (req: Request, res: Response) => {
   try {
@@ -41,7 +40,7 @@ export const register = async (req: Request, res: Response) => {
     });
 
     // Generate token
-    const token = jwt.sign({ id: user.id, email: user.email }, JWT_SECRET, { expiresIn: '7d' });
+    const token = jwt.sign({ id: user.id, email: user.email }, getJwtSecret(), { expiresIn: '7d' });
 
     res.status(201).json({
       message: 'User registered successfully',
@@ -80,7 +79,7 @@ export const login = async (req: Request, res: Response) => {
     }
 
     // Generate token
-    const token = jwt.sign({ id: user.id, email: user.email }, JWT_SECRET, { expiresIn: '7d' });
+    const token = jwt.sign({ id: user.id, email: user.email }, getJwtSecret(), { expiresIn: '7d' });
 
     res.json({
       message: 'Login successful',

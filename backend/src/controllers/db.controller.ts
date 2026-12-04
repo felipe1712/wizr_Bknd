@@ -3,15 +3,21 @@ import prisma from "../config/prisma";
 import fs from "fs";
 import path from "path";
 
-// Map PostgreSQL table names to Prisma model delegates
+// Map PostgreSQL table names to Prisma model delegates (excludes sensitive tables like users & credentials)
 const TABLE_MODEL_MAP: Record<string, string> = {
-  users: "user",
   profiles: "profile",
   user_roles: "userRole",
   clients: "client",
   projects: "project",
+  project_components: "projectComponent",
   entities: "entity",
+  terms: "term",
+  sources: "source",
+  project_sources: "projectSource",
   mentions: "mention",
+  quality_snapshots: "qualitySnapshot",
+  deliverables: "deliverable",
+  deliverable_runs: "deliverableRun",
   alert_configs: "alertConfig",
   alert_notifications: "alertNotification",
   access_requests: "accessRequest",
@@ -49,7 +55,6 @@ const TABLE_MODEL_MAP: Record<string, string> = {
   client_portal_reports: "clientPortalReport",
   client_portal_attachments: "clientPortalAttachment",
   client_portal_assets: "clientPortalAsset",
-  client_portal_credentials: "clientPortalCredential",
   client_portal_datasets: "clientPortalDataset",
   client_portal_updates: "clientPortalUpdate",
   client_portal_user_prefs: "clientPortalUserPref",
@@ -291,10 +296,15 @@ export const handleTableQuery = async (req: Request, res: Response) => {
       const items = Array.isArray(payload) ? payload : [payload];
       const results: any[] = [];
       for (const item of items) {
+        const updateData = { ...item };
+        if (table === "mentions") {
+          delete updateData.ingested_at;
+          delete updateData.created_at;
+        }
         if (item.id) {
           const row = await delegate.upsert({
             where: { id: item.id },
-            update: item,
+            update: updateData,
             create: item,
           });
           results.push(remapRelations(row, remap));
@@ -313,6 +323,11 @@ export const handleTableQuery = async (req: Request, res: Response) => {
     }
 
     if (operation === "update") {
+      const safePayload = { ...(payload || {}) };
+      if (table === "mentions") {
+        delete safePayload.ingested_at;
+        delete safePayload.created_at;
+      }
       if (singleMode) {
         const target = await delegate.findFirst({ where });
         if (!target) {
@@ -320,7 +335,7 @@ export const handleTableQuery = async (req: Request, res: Response) => {
         }
         const updated = await delegate.update({
           where: { id: target.id },
-          data: payload,
+          data: safePayload,
           ...(include ? { include } : {}),
         });
         return res.json({ data: remapRelations(updated, remap), error: null });
@@ -330,7 +345,7 @@ export const handleTableQuery = async (req: Request, res: Response) => {
         for (const m of matching) {
           const u = await delegate.update({
             where: { id: m.id },
-            data: payload,
+            data: safePayload,
             ...(include ? { include } : {}),
           });
           updatedRows.push(remapRelations(u, remap));

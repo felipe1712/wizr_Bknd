@@ -913,7 +913,7 @@ export function MentionsHubTab({
                               {mention.published_at
                                 ? `Pub: ${format(new Date(mention.published_at), "d MMM yyyy HH:mm", { locale: es })}`
                                 : "Sin fecha de publicación"}
-                              {` · Ingesta: ${format(new Date(mention.created_at), "d MMM yyyy HH:mm", { locale: es })}`}
+                              {` · Ingesta: ${format(new Date(mention.ingested_at || mention.created_at), "d MMM yyyy HH:mm", { locale: es })}`}
                             </span>
                           </div>
 
