@@ -1,0 +1,40 @@
+# Contenedor aislado para Hermes Agent (Copiloto de Wizr v3)
+# Ubicar en /opt/hermes-wizr/docker-compose.yml (fuera de /var/www)
+
+services:
+  hermes-copilot:
+    # Ajustar a la imagen oficial o Dockerfile local de Hermes Agent
+    image: ghcr.io/nousresearch/hermes-agent:latest
+    container_name: wizr-hermes-copilot
+    restart: unless-stopped
+
+    # Aislamiento estricto de privilegios y sistema de archivos
+    user: "1000:1000"
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    read_only: false
+
+    # Solo escucha en localhost; Nginx expone HTTPS en ag.wizr.mx
+    ports:
+      - "127.0.0.1:8787:8787"
+
+    # Límites de recursos para no afectar otros servicios del host
+    mem_limit: 1g
+    cpus: "1.0"
+
+    # Solo monta su propio directorio de estado y skills (NUNCA /var/www ni docker.sock)
+    volumes:
+      - /opt/hermes-wizr/data:/home/hermes/.hermes
+      - /tmp
+
+    env_file:
+      - /opt/hermes-wizr/.env.hermes
+
+    networks:
+      - hermes_isolated_net
+
+networks:
+  hermes_isolated_net:
+    driver: bridge
