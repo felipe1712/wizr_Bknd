@@ -413,6 +413,39 @@ export const invokeFunction = async (req: Request, res: Response) => {
       return res.json({ success: true, data });
     }
 
+    if (fnName === "hermes-dispatch") {
+      const instruction = String(body.instruction || "").trim();
+      if (!instruction) {
+        return res.status(400).json({ error: "instruction es requerida" });
+      }
+      const gatewayUrl =
+        process.env.HERMES_GATEWAY_URL?.trim() || "http://127.0.0.1:8642/v1/chat/completions";
+      const apiKey = process.env.HERMES_API_KEY?.trim() || "";
+      const projectContext = body.projectId
+        ? `Contexto del proyecto en Wizr: projectId=${body.projectId}, nombre="${body.projectName || ""}". Usa la skill wizr-copilot (y monid si requieres rescate/extracción).`
+        : "Usa la skill wizr-copilot (y monid si requieres rescate/extracción).";
+
+      const headers: Record<string, string> = { "Content-Type": "application/json" };
+      if (apiKey) {
+        headers.Authorization = `Bearer ${apiKey}`;
+      }
+
+      const gwRes = await axios.post(
+        gatewayUrl,
+        {
+          model: "hermes-agent",
+          messages: [
+            { role: "system", content: projectContext },
+            { role: "user", content: instruction },
+          ],
+        },
+        { headers, timeout: 90000 },
+      );
+
+      const reply = gwRes.data?.choices?.[0]?.message?.content || "";
+      return res.json({ success: true, reply });
+    }
+
     // =========================================================================
     // 2. GESTIÓN DE USUARIOS DEL PORTAL EJECUTIVO (manage-portal-user)
     // =========================================================================

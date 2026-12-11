@@ -99,7 +99,7 @@ const FuentesPage = () => {
       </div>
 
       {/* Tablero de calidad del listening (E1-7) */}
-      <QualityHealthCard projectId={selectedProject.id} />
+      <QualityHealthCard projectId={selectedProject.id} projectName={selectedProject.nombre} />
 
       {/* Estructura de 2 pestañas: Menciones · Capturar */}
       <Tabs value={mainTab} onValueChange={(v) => setMainTab(v as MainTab)}>
