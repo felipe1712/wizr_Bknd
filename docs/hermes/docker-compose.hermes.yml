@@ -3,18 +3,18 @@
 
 services:
   hermes-copilot:
-    # Ajustar a la imagen oficial o Dockerfile local de Hermes Agent
-    image: ghcr.io/nousresearch/hermes-agent:latest
+    image: nousresearch/hermes-agent:latest
     container_name: wizr-hermes-copilot
     restart: unless-stopped
 
     # Aislamiento estricto de privilegios y sistema de archivos
-    user: "1000:1000"
     cap_drop:
       - ALL
     security_opt:
       - no-new-privileges:true
-    read_only: false
+    environment:
+      - HERMES_UID=1000
+      - HERMES_GID=1000
 
     # Solo escucha en localhost; Nginx expone HTTPS en ag.wizr.mx
     ports:
@@ -24,9 +24,9 @@ services:
     mem_limit: 1g
     cpus: "1.0"
 
-    # Solo monta su propio directorio de estado y skills (NUNCA /var/www ni docker.sock)
+    # Solo monta su propio directorio de estado y skills en /opt/data (NUNCA /var/www ni docker.sock)
     volumes:
-      - /opt/hermes-wizr/data:/home/hermes/.hermes
+      - /opt/hermes-wizr/data:/opt/data
       - /tmp
 
     env_file:
