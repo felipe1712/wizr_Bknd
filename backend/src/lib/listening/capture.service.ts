@@ -3,6 +3,7 @@ import prisma from "../../config/prisma";
 import { normUrl, extractDomain } from "./urlNormalizer";
 import { classifyMentionRelevance } from "./noiseFilter";
 import { matchEntityTerms, EntityTermInput } from "./keywordMatcher";
+import { monidSearchMentions } from "./monid.service";
 
 /**
  * Extracts a real publication date from raw actor/API metadata without ever falling back to `now()`.
@@ -218,6 +219,34 @@ export async function runScheduledProjectSearch(projectId: string): Promise<{
             support: "web",
             raw: tweet,
           });
+        }
+      }
+    }
+
+    // 2b. Monid unified fallback/collection arm (runs when MONID_API_KEY is set and primary sources returned 0, or if "monid" platform is enabled)
+    if (
+      process.env.MONID_API_KEY &&
+      (platforms.includes("monid") || rawCandidates.length === 0)
+    ) {
+      for (const entity of project.entities) {
+        const monidQuery = [entity.nombre, ...(entity.aliases || [])].filter(Boolean).join(" OR ");
+        if (!monidQuery) continue;
+
+        if (platforms.includes("news") || platforms.includes("monid")) {
+          const newsHits = await monidSearchMentions({
+            query: monidQuery,
+            platform: "news",
+            maxResults,
+          });
+          rawCandidates.push(...newsHits);
+        }
+        if (platforms.includes("twitter") || platforms.includes("monid")) {
+          const xHits = await monidSearchMentions({
+            query: monidQuery,
+            platform: "twitter",
+            maxResults,
+          });
+          rawCandidates.push(...xHits);
         }
       }
     }

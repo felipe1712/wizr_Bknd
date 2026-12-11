@@ -4,6 +4,7 @@ import bcrypt from "bcrypt";
 import prisma from "../config/prisma";
 import { normUrl } from "../lib/listening/urlNormalizer";
 import { backfillMentionDates, runScheduledProjectSearch } from "../lib/listening/capture.service";
+import { monidDiscover, monidRun } from "../lib/listening/monid.service";
 import { ingestManualClipping } from "../lib/deliverables/digest.service";
 
 // Unified LLM helper (supports GEMINI_API_KEY, ANTHROPIC_API_KEY, or OPENAI_API_KEY)
@@ -397,6 +398,19 @@ export const invokeFunction = async (req: Request, res: Response) => {
       }
       const result = await runScheduledProjectSearch(body.projectId);
       return res.json({ success: !result.error, ...result });
+    }
+
+    if (fnName === "monid-discover") {
+      const endpoints = await monidDiscover(String(body.query || ""), Number(body.limit) || 10);
+      return res.json({ success: true, endpoints });
+    }
+
+    if (fnName === "monid-run") {
+      if (!body.endpoint) {
+        return res.status(400).json({ error: "endpoint es requerido" });
+      }
+      const data = await monidRun(String(body.endpoint), body.params || {});
+      return res.json({ success: true, data });
     }
 
     // =========================================================================
