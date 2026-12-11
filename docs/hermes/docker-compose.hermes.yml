@@ -61,10 +61,15 @@ services:
       - no-new-privileges:true
     ports:
       - "127.0.0.1:8787:8787"
+    environment:
+      - WANTED_UID=1000
+      - WANTED_GID=1000
+      - HERMES_HOME=/home/hermeswebui/.hermes
+      - HERMES_WEBUI_STATE_DIR=/home/hermeswebui/.hermes/webui
     mem_limit: 512m
     cpus: "0.5"
     volumes:
-      - /opt/hermes-wizr/data:/home/hermes-webui/.hermes
+      - /opt/hermes-wizr/data:/home/hermeswebui/.hermes
     depends_on:
       - hermes-copilot
     networks:
