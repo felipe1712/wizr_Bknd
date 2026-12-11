@@ -7,11 +7,18 @@ services:
     container_name: wizr-hermes-copilot
     restart: unless-stopped
 
-    # Aislamiento estricto de privilegios y sistema de archivos
+    # Aislamiento estricto: s6-overlay inicia y baja privilegios a HERMES_UID=1000
     cap_drop:
       - ALL
+    cap_add:
+      - CHOWN
+      - SETUID
+      - SETGID
+      - DAC_OVERRIDE
+      - FOWNER
     security_opt:
       - no-new-privileges:true
+    command: ["gateway", "run"]
     environment:
       - HERMES_UID=1000
       - HERMES_GID=1000
