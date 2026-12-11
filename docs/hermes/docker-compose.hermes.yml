@@ -66,7 +66,10 @@ services:
       - WANTED_GID=1000
       - HERMES_HOME=/home/hermeswebui/.hermes
       - HERMES_WEBUI_STATE_DIR=/home/hermeswebui/.hermes/webui
-    mem_limit: 512m
+      - HERMES_WEBUI_AGENT_DIR=/home/hermeswebui/.hermes/hermes-agent
+    env_file:
+      - /opt/hermes-wizr/.env.hermes
+    mem_limit: 1g
     cpus: "0.5"
     volumes:
       - /opt/hermes-wizr/data:/home/hermeswebui/.hermes
