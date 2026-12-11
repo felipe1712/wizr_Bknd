@@ -22,10 +22,12 @@ services:
     environment:
       - HERMES_UID=1000
       - HERMES_GID=1000
+      - HERMES_DASHBOARD=1
 
-    # Solo escucha en localhost; Nginx expone HTTPS en ag.wizr.mx
+    # Puertos internos solo en localhost (Gateway API + Dashboard oficial)
     ports:
-      - "127.0.0.1:8787:8787"
+      - "127.0.0.1:8642:8642"
+      - "127.0.0.1:9119:9119"
 
     # Límites de recursos para no afectar otros servicios del host
     mem_limit: 1g
@@ -39,6 +41,26 @@ services:
     env_file:
       - /opt/hermes-wizr/.env.hermes
 
+    networks:
+      - hermes_isolated_net
+
+  # Consola Web Chat de Hermes en 127.0.0.1:8787 (expuesta por Nginx en ag.wizr.mx)
+  hermes-webui:
+    image: ghcr.io/nesquena/hermes-webui:latest
+    container_name: wizr-hermes-webui
+    restart: unless-stopped
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    ports:
+      - "127.0.0.1:8787:8787"
+    mem_limit: 512m
+    cpus: "0.5"
+    volumes:
+      - /opt/hermes-wizr/data:/home/hermes-webui/.hermes
+    depends_on:
+      - hermes-copilot
     networks:
       - hermes_isolated_net
 
