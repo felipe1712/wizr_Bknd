@@ -26,6 +26,7 @@ import { SocialDateEnrichmentCard } from "@/components/fuentes/SocialDateEnrichm
 import { ManualUrlIngestCard } from "@/components/fuentes/ManualUrlIngestCard";
 import { QualityHealthCard } from "@/components/fuentes/QualityHealthCard";
 import { ManualClippingCard } from "@/components/fuentes/ManualClippingCard";
+import { MonidConnectorsCard } from "@/components/fuentes/MonidConnectorsCard";
 
 import {
   AlertCircle,
@@ -210,6 +211,9 @@ const FuentesPage = () => {
               {searchSubTab === "social-history" && <SocialHistoryTab projectId={selectedProject.id} />}
             </CollapsibleContent>
           </Collapsible>
+
+          {/* Catálogo de Conectores Monid por proyecto */}
+          <MonidConnectorsCard projectId={selectedProject.id} />
 
           {/* Alta manual de Impreso, Radio y TV (P8) */}
           <ManualClippingCard projectId={selectedProject.id} />

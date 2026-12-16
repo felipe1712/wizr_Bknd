@@ -264,3 +264,60 @@ export const getProjectDeliverables = async (req: AuthRequest, res: Response) =>
     return res.status(500).json({ error: 'Error del servidor.', details: error.message });
   }
 };
+
+export const getProjectMonidConfig = async (req: AuthRequest, res: Response) => {
+  try {
+    const projectId = String(req.params.id || '');
+    const comp = await prisma.projectComponent.findUnique({
+      where: { project_id_component: { project_id: projectId, component: 'listening' } },
+    });
+    const monidEndpoints = ((comp?.config as any)?.monidEndpoints || {}) as {
+      news?: string;
+      twitter?: string;
+      social?: string;
+    };
+    return res.json({ monidEndpoints, hasServerKey: Boolean(process.env.MONID_API_KEY) });
+  } catch (error: any) {
+    console.error('Error al obtener config Monid:', error);
+    return res.status(500).json({ error: 'Error del servidor.', details: error.message });
+  }
+};
+
+export const saveProjectMonidConfig = async (req: AuthRequest, res: Response) => {
+  try {
+    const userId = req.user?.id;
+    const projectId = String(req.params.id || '');
+    if (!userId) return res.status(401).json({ error: 'No autorizado.' });
+
+    const existingProject = await prisma.project.findFirst({
+      where: { id: projectId, user_id: userId },
+      select: { id: true },
+    });
+    if (!existingProject) return res.status(404).json({ error: 'Proyecto no encontrado.' });
+
+    const { news, twitter, social } = req.body || {};
+    const existingComp = await prisma.projectComponent.findUnique({
+      where: { project_id_component: { project_id: projectId, component: 'listening' } },
+    });
+    const prevConfig = (existingComp?.config && typeof existingComp.config === 'object' ? existingComp.config : {}) as Record<string, any>;
+    const nextConfig = {
+      ...prevConfig,
+      monidEndpoints: {
+        news: typeof news === 'string' ? news.trim() : '',
+        twitter: typeof twitter === 'string' ? twitter.trim() : '',
+        social: typeof social === 'string' ? social.trim() : '',
+      },
+    };
+
+    await prisma.projectComponent.upsert({
+      where: { project_id_component: { project_id: projectId, component: 'listening' } },
+      create: { project_id: projectId, component: 'listening', enabled: true, config: nextConfig },
+      update: { config: nextConfig },
+    });
+
+    return res.json({ success: true, monidEndpoints: nextConfig.monidEndpoints });
+  } catch (error: any) {
+    console.error('Error al guardar config Monid:', error);
+    return res.status(500).json({ error: 'Error del servidor.', details: error.message });
+  }
+};

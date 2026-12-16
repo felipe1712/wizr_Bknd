@@ -109,6 +109,7 @@ export async function runScheduledProjectSearch(projectId: string): Promise<{
     include: {
       entities: { where: { activo: true }, include: { terms: true } },
       sources: { include: { source: true } },
+      components: true,
       projectSearchSchedules: true,
     },
   });
@@ -228,6 +229,12 @@ export async function runScheduledProjectSearch(projectId: string): Promise<{
       process.env.MONID_API_KEY &&
       (platforms.includes("monid") || rawCandidates.length === 0)
     ) {
+      const listeningComp = (project.components || []).find((c) => c.component === "listening");
+      const monidEndpoints = ((listeningComp?.config as any)?.monidEndpoints || {}) as {
+        news?: string;
+        twitter?: string;
+      };
+
       for (const entity of project.entities) {
         const monidQuery = [entity.nombre, ...(entity.aliases || [])].filter(Boolean).join(" OR ");
         if (!monidQuery) continue;
@@ -237,6 +244,7 @@ export async function runScheduledProjectSearch(projectId: string): Promise<{
             query: monidQuery,
             platform: "news",
             maxResults,
+            endpointOverride: monidEndpoints.news,
           });
           rawCandidates.push(...newsHits);
         }
@@ -245,6 +253,7 @@ export async function runScheduledProjectSearch(projectId: string): Promise<{
             query: monidQuery,
             platform: "twitter",
             maxResults,
+            endpointOverride: monidEndpoints.twitter,
           });
           rawCandidates.push(...xHits);
         }

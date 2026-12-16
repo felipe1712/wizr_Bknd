@@ -8,7 +8,9 @@ import {
   deleteProject,
   getProjectQuality,
   createProjectDigest,
-  getProjectDeliverables
+  getProjectDeliverables,
+  getProjectMonidConfig,
+  saveProjectMonidConfig
 } from '../controllers/projects.controller';
 
 const router = Router();
@@ -20,6 +22,8 @@ router.get('/', getProjects);
 router.get('/:id/quality', getProjectQuality);
 router.get('/:id/deliverables', getProjectDeliverables);
 router.post('/:id/digest', createProjectDigest);
+router.get('/:id/monid-config', getProjectMonidConfig);
+router.put('/:id/monid-config', saveProjectMonidConfig);
 router.get('/:id', getProjectById);
 router.post('/', createProject);
 router.patch('/:id', updateProject);

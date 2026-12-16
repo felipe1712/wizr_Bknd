@@ -83,14 +83,16 @@ export async function monidSearchMentions(opts: {
   query: string;
   platform: "news" | "twitter" | "social";
   maxResults?: number;
+  endpointOverride?: string;
 }): Promise<MonidCandidate[]> {
   const { apiKey } = getMonidConfig();
   if (!apiKey || !opts.query.trim()) return [];
 
   let endpoint =
-    opts.platform === "twitter"
+    opts.endpointOverride?.trim() ||
+    (opts.platform === "twitter"
       ? process.env.MONID_TWITTER_ENDPOINT?.trim()
-      : process.env.MONID_NEWS_ENDPOINT?.trim();
+      : process.env.MONID_NEWS_ENDPOINT?.trim());
 
   if (!endpoint) {
     const discoverQuery =
