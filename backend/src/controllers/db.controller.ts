@@ -136,7 +136,8 @@ function parseFilterCondition(f: any): Record<string, any> {
       if (start < raw.length) parts.push(raw.slice(start).trim());
 
       const parseSimplePart = (part: string): Record<string, any> | null => {
-        const m = part.match(/^([a-zA-Z0-9_]+)\.(eq|neq|ilike|gt|gte|lt|lte|is)\.(.+)$/);
+        const cleanedPart = part.trim().replace(/\)+$/, "");
+        const m = cleanedPart.match(/^([a-zA-Z0-9_]+)\.(eq|neq|ilike|gt|gte|lt|lte|is)\.(.+)$/);
         if (!m) return null;
         const [, c, op, rawVal] = m;
         const val =
