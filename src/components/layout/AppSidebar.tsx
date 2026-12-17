@@ -80,8 +80,8 @@ function NavItem({ item, collapsed, isActive }: { item: NavItemDef; collapsed: b
           <item.icon className="h-5 w-5 shrink-0" />
           {!collapsed && <span>{item.title}</span>}
           {!collapsed && item.step !== undefined && (
-            <span className="ml-auto text-[10px] font-semibold text-sidebar-foreground/40">
-              {item.step}
+            <span className="ml-auto font-mono-tabular text-[11px] text-sidebar-foreground/50">
+              0{item.step}
             </span>
           )}
         </NavLink>
@@ -94,7 +94,7 @@ function NavGroup({ label, items, collapsed, isActive }: { label: string; items:
   return (
     <SidebarGroup className="mt-3">
       {!collapsed && (
-        <SidebarGroupLabel className="px-2 text-[10px] font-semibold uppercase tracking-widest text-sidebar-foreground/50">
+        <SidebarGroupLabel className="px-2 text-xs font-medium text-muted-foreground">
           {label}
         </SidebarGroupLabel>
       )}
@@ -116,17 +116,17 @@ export function AppSidebar() {
   const isActive = (path: string) => location.pathname === path;
 
   return (
-    <Sidebar collapsible="icon" className="border-r-0">
+    <Sidebar collapsible="icon" className="border-r border-sidebar-border">
       <SidebarHeader className="border-b border-sidebar-border p-4">
         <div className="flex items-center gap-3">
-          <div className="h-10 w-10 rounded-lg bg-white/90 p-1.5 flex items-center justify-center">
+          <div className="h-9 w-9 rounded-[6px] border border-sidebar-border bg-card p-1.5 flex items-center justify-center">
             <img src={wizrIcon} alt="Wizr" className="h-full w-full object-contain" />
           </div>
           {!collapsed && (
             <div className="flex flex-col">
-              <span className="text-lg font-bold text-sidebar-foreground tracking-tight">WIZR</span>
-              <span className="text-[10px] text-sidebar-foreground/70 uppercase tracking-widest">
-                Análisis Estratégico
+              <span className="text-base font-medium text-foreground tracking-tight">Wizr</span>
+              <span className="text-xs text-muted-foreground">
+                Inteligencia estratégica
               </span>
             </div>
           )}
@@ -156,7 +156,7 @@ export function AppSidebar() {
 
       <SidebarFooter className="border-t border-sidebar-border p-3">
         {!collapsed && (
-          <p className="px-2 text-[10px] text-sidebar-foreground/40 uppercase tracking-wider">Wizr Intelligence</p>
+          <p className="px-2 font-mono-tabular text-[11px] text-muted-foreground">Wizr · v3 Console</p>
         )}
       </SidebarFooter>
     </Sidebar>

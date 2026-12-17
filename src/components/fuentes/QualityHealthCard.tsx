@@ -111,7 +111,7 @@ export function QualityHealthCard({ projectId, projectName }: { projectId: strin
               <CalendarCheck className="h-3.5 w-3.5" />
               Fecha fiable (pub.)
             </div>
-            <div className="text-base font-bold">
+            <div className="text-base font-medium font-mono-tabular">
               {summary.publishedAtPct}%
               <span className="text-xs font-normal text-muted-foreground ml-1.5">
                 ({summary.withPublishedAt}/{summary.totalMentions})
@@ -124,7 +124,7 @@ export function QualityHealthCard({ projectId, projectName }: { projectId: strin
               <ShieldCheck className="h-3.5 w-3.5" />
               Relevancia
             </div>
-            <div className="text-base font-bold">
+            <div className="text-base font-medium font-mono-tabular">
               {summary.relevantPct !== null ? `${summary.relevantPct}%` : "—"}
               <span className="text-xs font-normal text-muted-foreground ml-1.5">
                 ({summary.weakCount + summary.noiseCount} débil/ruido)
@@ -134,12 +134,12 @@ export function QualityHealthCard({ projectId, projectName }: { projectId: strin
 
           <div className="rounded-md border border-border/50 p-2.5 bg-background/50">
             <div className="text-muted-foreground mb-0.5">Sin analizar</div>
-            <div className="text-base font-bold">{summary.unanalyzed}</div>
+            <div className="text-base font-medium font-mono-tabular">{summary.unanalyzed}</div>
           </div>
 
           <div className="rounded-md border border-border/50 p-2.5 bg-background/50">
             <div className="text-muted-foreground mb-0.5">Última corrida</div>
-            <div className="text-sm font-semibold truncate">
+            <div className="text-sm font-medium font-mono-tabular truncate">
               {schedule?.last_run_at
                 ? `${format(new Date(schedule.last_run_at), "d MMM HH:mm", { locale: es })} (+${schedule.last_run_saved_count})`
                 : "Sin corridas"}

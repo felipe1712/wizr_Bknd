@@ -79,20 +79,22 @@ export default function PortalRouter({ portal: initialPortal }: { portal?: Clien
   const Home = (services ?? []).length === 0 || (services ?? []).includes("analisis") ? PortalHome : PortalCreative;
 
   return (
-    <Routes>
-      <Route path="/reset-password" element={<ResetPassword />} />
-      {!session ? (
-        <>
-          <Route path="/" element={<PortalLogin portal={resolvedPortal} />} />
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </>
-      ) : (
-        <>
-          <Route path="/" element={<Home portal={resolvedPortal} />} />
-          <Route path="/reporte/:reportId" element={<PortalReport portal={resolvedPortal} />} />
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </>
-      )}
-    </Routes>
+    <div className="console-paper min-h-screen bg-background text-foreground">
+      <Routes>
+        <Route path="/reset-password" element={<ResetPassword />} />
+        {!session ? (
+          <>
+            <Route path="/" element={<PortalLogin portal={resolvedPortal} />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </>
+        ) : (
+          <>
+            <Route path="/" element={<Home portal={resolvedPortal} />} />
+            <Route path="/reporte/:reportId" element={<PortalReport portal={resolvedPortal} />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </>
+        )}
+      </Routes>
+    </div>
   );
 }

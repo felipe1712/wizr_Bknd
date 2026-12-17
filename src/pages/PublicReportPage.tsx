@@ -68,20 +68,20 @@ export default function PublicReportPage() {
   const wrapperMaxWidth = isPerformance ? "max-w-[1180px]" : "max-w-[920px]";
 
   return (
-    <div className="min-h-screen bg-muted/30 py-6 px-3 sm:px-4">
+    <div className="console-paper min-h-screen bg-background text-foreground py-6 px-3 sm:px-4">
       {/* Mini banner */}
       <div className={`${wrapperMaxWidth} mx-auto mb-3 flex items-center justify-between text-xs text-muted-foreground`}>
         <span className="flex items-center gap-2">
           <AlertCircle className="h-3.5 w-3.5" />
           Reporte compartido vía Wizr
         </span>
-        <span>
+        <span className="font-mono-tabular">
           {report.view_count} {report.view_count === 1 ? "vista" : "vistas"}
         </span>
       </div>
 
       {/* Reporte */}
-      <div className={`${wrapperMaxWidth} mx-auto bg-white shadow-lg rounded-lg overflow-hidden border`}>
+      <div className={`${wrapperMaxWidth} mx-auto bg-card border border-border rounded-[10px] overflow-hidden`}>
         {isPerformance ? (
           <PerformanceReportPublicView
             report={report.content}

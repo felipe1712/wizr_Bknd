@@ -2,128 +2,111 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Definition of the design system. All colors, gradients, fonts, etc should be defined here. 
-All colors MUST be HSL.
-Wizr Brand: Purple (#5A2FBA), Orange (#FF6B35), with light theme as default.
+/*
+  theme: console (console: graphite for analyst workspace, console: paper for executive portal)
+  shape: hairline instrument panels (1px rules, 3 lightness steps, no drop shadows)
+  fonts: Host Grotesk (reading/UI) + Atkinson Hyperlegible Mono (measured figures/timestamps/IDs)
+  semantics: amber = operator/human action | cool-blue = system/instrument reading | ok/bad = diffs/status
 */
 
 @layer base {
   :root {
-    /* Wizr Brand - Light mode (default) */
-    --background: 0 0% 98%;
-    --foreground: 250 30% 15%;
+    /* Console: Graphite (Default Analyst Workspace) — OKLCH channels */
+    --background: 17% 0.008 250;          /* --color-paper */
+    --foreground: 95% 0.005 250;          /* --color-ink */
 
-    --card: 0 0% 100%;
-    --card-foreground: 250 30% 15%;
+    --card: 21% 0.009 250;                /* --color-paper-2 */
+    --card-foreground: 95% 0.005 250;
 
-    --popover: 0 0% 100%;
-    --popover-foreground: 250 30% 15%;
+    --popover: 13.5% 0.007 250;           /* --color-paper-3 */
+    --popover-foreground: 95% 0.005 250;
 
-    /* Primary: Wizr Violet */
-    --primary: 260 60% 45%;
-    --primary-foreground: 0 0% 100%;
+    /* Primary: Amber (Operator / Primary Action) */
+    --primary: 82% 0.15 80;
+    --primary-foreground: 18% 0.04 75;
 
-    /* Secondary: Light gray with hint of purple */
-    --secondary: 250 20% 95%;
-    --secondary-foreground: 250 30% 25%;
+    /* Secondary: Elevated Graphite Surface */
+    --secondary: 24% 0.009 250;
+    --secondary-foreground: 83% 0.008 250;
 
     /* Muted */
-    --muted: 250 10% 92%;
-    --muted-foreground: 250 10% 45%;
+    --muted: 21% 0.009 250;
+    --muted-foreground: 71% 0.01 250;
 
-    /* Accent: Wizr Orange */
-    --accent: 16 100% 60%;
-    --accent-foreground: 0 0% 100%;
+    /* Accent: Cool Blue (System / Instrument Reading) */
+    --accent: 77% 0.12 245;
+    --accent-foreground: 15% 0.03 245;
 
-    --destructive: 0 84% 60%;
-    --destructive-foreground: 0 0% 100%;
+    --destructive: 70% 0.17 25;
+    --destructive-foreground: 15% 0.03 25;
 
-    --border: 250 15% 88%;
-    --input: 250 15% 88%;
-    --ring: 260 60% 45%;
+    --border: 31% 0.01 250;               /* --color-rule */
+    --input: 31% 0.01 250;
+    --ring: 82% 0.15 80;                  /* Instant amber focus ring */
 
-    --radius: 0.5rem;
+    --radius: 0.625rem;                   /* 10px panels, 6px controls */
 
-    /* Sidebar - Purple solid */
-    --sidebar-background: 260 60% 45%;
-    --sidebar-foreground: 0 0% 100%;
-    --sidebar-primary: 16 100% 60%;
-    --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 260 50% 38%;
-    --sidebar-accent-foreground: 0 0% 100%;
-    --sidebar-border: 260 50% 40%;
-    --sidebar-ring: 16 100% 60%;
+    /* Sidebar: Deepest Graphite Step (--color-paper-3) */
+    --sidebar-background: 13.5% 0.007 250;
+    --sidebar-foreground: 83% 0.008 250;
+    --sidebar-primary: 82% 0.15 80;
+    --sidebar-primary-foreground: 18% 0.04 75;
+    --sidebar-accent: 29% 0.05 80;        /* --color-accent-soft */
+    --sidebar-accent-foreground: 82% 0.15 80;
+    --sidebar-border: 31% 0.01 250;
+    --sidebar-ring: 82% 0.15 80;
 
-    /* Wizr Brand Colors (as CSS variables for direct use) */
-    --wizr-violet: 260 60% 45%;
-    --wizr-orange: 16 100% 60%;
-    --wizr-dark: 250 30% 15%;
-    --wizr-light: 0 0% 98%;
+    /* Semantic Instrument Tokens */
+    --wizr-violet: 77% 0.12 245;          /* Remapped to Cool Instrument Blue */
+    --wizr-orange: 82% 0.15 80;           /* Remapped to Operator Amber */
+    --wizr-dark: 13.5% 0.007 250;
+    --wizr-light: 95% 0.005 250;
+    --wizr-ok: 76% 0.15 150;
+    --wizr-bad: 70% 0.17 25;
 
-    /* Charts */
-    --chart-1: 260 60% 45%; /* violet */
-    --chart-2: 16 100% 60%; /* orange */
-    --chart-3: 200 85% 45%; /* cyan */
-    --chart-4: 150 65% 40%; /* green */
-    --chart-5: 330 70% 55%; /* magenta */
+    /* Charts (accessible on dark graphite) */
+    --chart-1: 82% 0.15 80;               /* Amber */
+    --chart-2: 77% 0.12 245;              /* Cool Blue */
+    --chart-3: 76% 0.15 150;              /* Ok Green */
+    --chart-4: 70% 0.17 25;               /* Alert Red */
+    --chart-5: 71% 0.01 250;              /* Neutral Slate */
   }
 
-  .dark {
-    /* Wizr Brand - Dark mode (optional) */
-    --background: 250 25% 10%;
-    --foreground: 0 0% 95%;
+  /* Console: Paper (Light Dial for Executive Portal / Public Reports) */
+  .console-paper {
+    --background: 98% 0.006 85;
+    --foreground: 19% 0.01 60;
 
-    --card: 250 20% 14%;
-    --card-foreground: 0 0% 95%;
+    --card: 99.2% 0.004 85;
+    --card-foreground: 19% 0.01 60;
 
-    --popover: 250 20% 12%;
-    --popover-foreground: 0 0% 95%;
+    --popover: 99.2% 0.004 85;
+    --popover-foreground: 19% 0.01 60;
 
-    /* Primary: Wizr Violet */
-    --primary: 260 70% 55%;
-    --primary-foreground: 0 0% 100%;
+    --primary: 54% 0.14 70;               /* Deep Amber on Light Paper */
+    --primary-foreground: 99% 0.004 85;
 
-    /* Secondary */
-    --secondary: 250 15% 20%;
-    --secondary-foreground: 0 0% 95%;
+    --secondary: 94.5% 0.007 85;
+    --secondary-foreground: 26% 0.012 60;
 
-    /* Muted */
-    --muted: 250 15% 18%;
-    --muted-foreground: 250 10% 55%;
+    --muted: 94.5% 0.007 85;
+    --muted-foreground: 45% 0.012 60;
 
-    /* Accent: Wizr Orange */
-    --accent: 16 100% 55%;
-    --accent-foreground: 0 0% 100%;
+    --accent: 52% 0.14 250;               /* Deep Cool Blue on Light Paper */
+    --accent-foreground: 99% 0.004 85;
 
-    --destructive: 0 70% 45%;
-    --destructive-foreground: 0 0% 100%;
+    --destructive: 55% 0.18 25;
+    --destructive-foreground: 99% 0.004 85;
 
-    --border: 250 15% 22%;
-    --input: 250 15% 22%;
-    --ring: 260 70% 55%;
+    --border: 86% 0.009 85;
+    --input: 86% 0.009 85;
+    --ring: 54% 0.14 70;
 
-    /* Sidebar - Purple solid (same in dark) */
-    --sidebar-background: 260 55% 40%;
-    --sidebar-foreground: 0 0% 100%;
-    --sidebar-primary: 16 100% 55%;
-    --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 260 50% 35%;
-    --sidebar-accent-foreground: 0 0% 100%;
-    --sidebar-border: 260 50% 35%;
-    --sidebar-ring: 16 100% 55%;
-
-    /* Wizr Brand Colors */
-    --wizr-violet: 260 70% 55%;
-    --wizr-orange: 16 100% 55%;
-    --wizr-dark: 250 25% 10%;
-    --wizr-light: 0 0% 98%;
-
-    /* Charts */
-    --chart-1: 260 70% 55%; /* violet */
-    --chart-2: 16 100% 55%; /* orange */
-    --chart-3: 200 90% 55%; /* cyan */
-    --chart-4: 150 70% 50%; /* green */
-    --chart-5: 330 75% 60%; /* magenta */
+    --chart-1: 54% 0.14 70;
+    --chart-2: 52% 0.14 250;
+    --chart-3: 48% 0.14 150;
+    --chart-4: 55% 0.18 25;
+    --chart-5: 45% 0.012 60;
   }
 }
 
@@ -132,32 +115,63 @@ Wizr Brand: Purple (#5A2FBA), Orange (#FF6B35), with light theme as default.
     @apply border-border;
   }
 
+  html,
+  body {
+    overflow-x: clip;
+  }
+
   body {
     @apply bg-background text-foreground antialiased;
-    font-family: 'Inter', system-ui, sans-serif;
+    font-family: "Host Grotesk", ui-sans-serif, system-ui, sans-serif;
+    font-size: 16px;
+    line-height: 1.55;
   }
 
   h1, h2, h3, h4, h5, h6 {
-    font-family: 'Space Grotesk', system-ui, sans-serif;
-    @apply font-semibold tracking-tight text-foreground;
+    font-family: "Host Grotesk", ui-sans-serif, system-ui, sans-serif;
+    font-weight: 500;
+    letter-spacing: -0.025em;
+    overflow-wrap: break-word;
+    min-width: 0;
+    @apply text-foreground;
   }
 
-  /* Section labels — muted uppercase micro-text for grouping */
+  /* Instant accessible focus ring */
+  :focus-visible {
+    outline: 2px solid oklch(var(--ring));
+    outline-offset: 2px;
+  }
+
+  /* Section labels — sentence case, untracked (The Floor) */
   .section-label {
-    font-family: 'Space Grotesk', system-ui, sans-serif;
-    @apply text-xs font-semibold uppercase tracking-widest text-muted-foreground;
+    font-family: "Host Grotesk", ui-sans-serif, system-ui, sans-serif;
+    @apply text-xs font-medium text-muted-foreground;
   }
 
-  /* Data value — large prominent numbers/metrics */
+  /* Data value — tabular mono for measured figures */
   .data-value {
-    font-family: 'Space Grotesk', system-ui, sans-serif;
-    @apply text-2xl font-bold text-foreground;
+    font-family: "Atkinson Hyperlegible Mono", ui-monospace, monospace;
+    font-variant-numeric: tabular-nums;
+    @apply text-2xl font-medium text-foreground;
   }
 
-  /* Data card — slightly tinted background to contrast with page */
+  /* Data card — flat hairline instrument panel, zero drop shadow */
   .data-card {
-    @apply bg-card border border-border rounded-xl shadow-sm;
-    background: linear-gradient(135deg, hsl(var(--card)) 0%, hsl(var(--secondary) / 0.3) 100%);
+    @apply bg-card border border-border rounded-[10px];
+  }
+}
+
+.font-mono-tabular {
+  font-family: "Atkinson Hyperlegible Mono", ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }
 
@@ -165,18 +179,9 @@ Wizr Brand: Purple (#5A2FBA), Orange (#FF6B35), with light theme as default.
 .tour-highlight {
   position: relative;
   z-index: 51;
-  box-shadow: 0 0 0 4px hsl(260 60% 45% / 0.3), 0 0 20px hsl(260 60% 45% / 0.2);
+  outline: 2px solid oklch(var(--primary));
+  outline-offset: 2px;
   border-radius: 8px;
-  animation: tour-pulse 2s ease-in-out infinite;
-}
-
-@keyframes tour-pulse {
-  0%, 100% {
-    box-shadow: 0 0 0 4px hsl(260 60% 45% / 0.3), 0 0 20px hsl(260 60% 45% / 0.2);
-  }
-  50% {
-    box-shadow: 0 0 0 6px hsl(260 60% 45% / 0.4), 0 0 30px hsl(260 60% 45% / 0.3);
-  }
 }
 
 /* Utility for text overflow control */
@@ -185,21 +190,18 @@ Wizr Brand: Purple (#5A2FBA), Orange (#FF6B35), with light theme as default.
   word-break: break-word;
 }
 
-/* AI markdown rendering helpers (use on containers that render model output) */
+/* AI markdown rendering helpers */
 .ai-markdown {
-  /* Preserve newlines/spacing from the model while still wrapping nicely */
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   word-break: break-word;
 }
 
-/* Keep long tokens/URLs from overflowing inside markdown content */
 .ai-markdown :where(p, li, span, a, code, pre) {
   overflow-wrap: anywhere;
   word-break: break-word;
 }
 
-/* Pre/code blocks: allow horizontal scroll instead of breaking layout */
 .ai-markdown :where(pre) {
   white-space: pre;
   overflow-x: auto;
